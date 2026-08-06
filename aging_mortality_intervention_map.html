@@ -90,7 +90,7 @@
   .node text{font-size:10.5px;font-weight:600;fill:var(--ink);text-anchor:middle;pointer-events:none}.pill{fill:rgba(246,244,238,.94);stroke:var(--grid);stroke-width:.7}
   .link{fill:none;stroke-linecap:round;stroke-linejoin:round}.flow{stroke-dasharray:3 6;animation:flow 1.4s linear infinite}@keyframes flow{to{stroke-dashoffset:-9}}
   .pulse{transform-box:fill-box;transform-origin:center;animation:breathe 3.2s ease-in-out infinite}@keyframes breathe{0%,100%{opacity:.14;transform:scale(1)}50%{opacity:.5;transform:scale(1.26)}}
-  .edgelabel{font-size:9.5px;fill:var(--dim);text-anchor:middle;pointer-events:none;opacity:0}.yearlbl{font-size:12.5px;fill:var(--dim);text-anchor:middle;font-weight:600}.yeargrid{stroke:var(--grid-soft);stroke-width:1}.axisnote{font-size:10.5px;fill:var(--dim);letter-spacing:.1em;font-weight:500}
+  .edgelabel{font-size:9.5px;fill:var(--dim);text-anchor:middle;pointer-events:none;opacity:0}.yearlbl{font-size:12.5px;fill:var(--dim);text-anchor:middle;font-weight:600}.yearsub{font-size:8.5px;fill:var(--dim);letter-spacing:.09em}.yeargrid{stroke:#d2cdbf;stroke-width:1.2}.milestoneband{fill:#fff;opacity:.16}.milestoneband.alt{fill:#79839a;opacity:.035}.axisnote{font-size:10.5px;fill:var(--dim);letter-spacing:.1em;font-weight:500}
   [role="button"]:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--down);outline-offset:3px}
   @media (prefers-reduced-motion:reduce){.flow,.pulse,#guidebtn{animation:none}.pulse{opacity:.3}*{scroll-behavior:auto!important}}
   @media (max-width:760px){
@@ -112,7 +112,7 @@
 <div id="titleblock">
   <h1>Healthy Aging: Intervention Entry Points</h1>
   <div class="sub">Reduce avoidable premature death, compress morbidity, preserve functional ability, and support a dignified death. Future labels are scenario horizons, never forecast guarantees.</div>
-  <div class="rev">REV A · AUG 2026 · 30 NODES · EVIDENCE-LED SCENARIOS</div>
+  <div class="rev">REV B · AUG 2026 · 30 NODES · EVIDENCE-LED SCENARIOS</div>
   <div id="titlelinks"><a href="#" id="sourceslink">Source registry</a></div>
 </div>
 
@@ -154,6 +154,7 @@
     <li><strong>2041:</strong> longitudinal multi-condition prevention and earlier community detection, constrained by workforce and climate capacity.</li>
     <li><strong>2046:</strong> validated biomarkers and possible disease-specific geroscience only after human outcome, safety, cost and access evidence.</li>
   </ul>
+  <p>The horizontal guide is a <strong>scenario-milestone axis</strong>, not an elapsed-time scale. The 2026 baseline and the 2036, 2041 and 2046 scenario bands receive equal visual space so dependencies remain legible; spacing does not imply equal time intervals or forecast certainty.</p>
   <p>These are scenario horizons, not promises. Solid pathways represent established actions. Medium-confidence pathways depend on implementation and coordination. Low-confidence pathways remain experimental.</p>
   <h3>Interpretation rules</h3>
   <ul>
@@ -167,7 +168,7 @@
   <div id="guide-sources"></div>
 </aside>
 
-<div id="timehint">HOVER / SELECT NODE → TRACE · DRAG · SCROLL-ZOOM<br>SCENARIO HORIZON → 2036 → 2041 → 2046</div>
+<div id="timehint">HOVER / SELECT NODE → TRACE · DRAG · SCROLL-ZOOM<br>SCENARIO-MILESTONE AXIS · EQUAL BANDS, NOT ELAPSED TIME</div>
 
 <script>
 const PAPER='#f6f4ee',INK='#20242e',STRONG='#14161c',DIM='#6b7285',GRID='#dcd8cc',EDGE='#39435a',FEEDBACK='#8a7d5e',UP='#c96a1e',DOWN='#0f7ea3';
@@ -257,7 +258,19 @@ const LINKS=[
 
 const chart=document.getElementById('chart'),info=document.getElementById('info');
 const W=window.innerWidth,H=window.innerHeight,GRAPH_W=W<760?1740:Math.max(W,1480);
-const xScale=d3.scaleLinear().domain([2026,2036,2041,2046]).range([Math.max(185,GRAPH_W*.14),GRAPH_W*.46,GRAPH_W*.69,GRAPH_W-110]).clamp(true);
+const MILESTONES=[2026,2036,2041,2046];
+const milestoneX=d3.scalePoint().domain(MILESTONES).range([Math.max(220,GRAPH_W*.15),GRAPH_W-120]);
+const milestoneGap=milestoneX.step();
+const withinBand={
+  GOAL:-.31,EARLY:-.16,INCOME:-.16,COMMERCIAL:-.16,UHC:-.09,
+  CLEAN:-.17,HOUSING:-.07,MOBILITY:.05,CONNECTION:.15,CAREGIVER:.02,TRUST:.02,
+  PRIMARY:.08,IMMUN:.16,CARDIO:.16,CANCER:.16,CESSATION:.16,ICOPE:.16,
+  FALLS:.24,REHAB:.31,LTC:.3,BEHAVIOR:.31,
+  HEAT:-.22,TELE:-.18,FUNCTION:.09,H36:.24,
+  H41:0,
+  BIOMARK:-.25,GERO:-.08,IMPLEMENT:.22,FRAGMENT:.22
+};
+const nodeTargetX=d=>milestoneX(d.year)+(withinBand[d.id]||0)*milestoneGap;
 const band={structural:.24,built:.36,community:.47,healthcare:.59,personal:.72,future:.84};
 const nodeById=Object.fromEntries(NODES.map(n=>[n.id,n]));
 const svg=d3.select(chart).append('svg').attr('viewBox',[0,0,W,H]).attr('role','application').attr('aria-label','Interactive healthy-aging intervention map. Pan and zoom, then select nodes to trace causal pathways.');
@@ -269,13 +282,13 @@ svg.call(zoom).on('click',clearTrace);
 
 ORDER.forEach(layer=>{
   const group=NODES.filter(n=>n.layer===layer).sort((a,b)=>a.year-b.year||a.name.localeCompare(b.name));
-  group.forEach((n,i)=>{const lane=i-(group.length-1)/2;n.x=xScale(n.year);n.y=H*band[layer]+lane*27;});
+  group.forEach((n,i)=>{const lane=i-(group.length-1)/2;n.x=nodeTargetX(n);n.y=H*band[layer]+lane*27;});
 });
 const sim=d3.forceSimulation(NODES)
   .force('link',d3.forceLink(LINKS).id(d=>d.id).distance(l=>l.type==='f'?125:92).strength(l=>l.type==='s'?.11:.045))
   .force('charge',d3.forceManyBody().strength(-500))
   .force('collide',d3.forceCollide().radius(d=>d.r+34))
-  .force('x',d3.forceX(d=>xScale(d.year)).strength(.93))
+  .force('x',d3.forceX(nodeTargetX).strength(.96))
   .force('y',d3.forceY(d=>H*band[d.layer]).strength(.2));
 
 const opacity=d=>d.conf==='high'?.38:d.conf==='medium'?.25:.13;
@@ -304,7 +317,7 @@ const offsets=[0,-34,34,-68,68,-102,102,-136,136,-170,170];
 LINKS.slice().sort((a,b)=>a.source.year-b.source.year||a.target.year-b.target.year).forEach((e,i)=>e._lo=offsets[i%offsets.length]);
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 function route(d){const dx=d.target.x-d.source.x,dir=dx>=0?1:-1,sx=d.source.x+dir*(d.source.r+2),sy=d.source.y,tx=d.target.x-dir*(d.target.r+8),ty=d.target.y,ly=clamp(Math.round(((sy+ty)/2+(d._lo||0))/34)*34,18,H+25),lead=Math.min(120,Math.max(45,Math.abs(tx-sx)*.2));let x1=sx+dir*lead,x2=tx-dir*lead;if(dir*(x2-x1)<42){const m=(sx+tx)/2;x1=m-dir*22;x2=m+dir*22;}const pts=[{x:sx,y:sy},{x:x1,y:sy},{x:x1,y:ly},{x:x2,y:ly},{x:x2,y:ty},{x:tx,y:ty}];return{path:roundedPath(pts,d.type==='s'?18:14),x:(x1+x2)/2,y:ly-5};}
-function tick(){LINKS.forEach(d=>d._r=route(d));linkSel.attr('d',d=>d._r.path);edgeLbl.attr('x',d=>d._r.x).attr('y',d=>d._r.y);nodeSel.attr('transform',d=>`translate(${d.x},${d.y})`);}sim.on('tick',tick);
+function tick(){NODES.forEach(d=>d.x=clamp(d.x,nodeTargetX(d)-milestoneGap*.025,nodeTargetX(d)+milestoneGap*.025));LINKS.forEach(d=>d._r=route(d));linkSel.attr('d',d=>d._r.path);edgeLbl.attr('x',d=>d._r.x).attr('y',d=>d._r.y);nodeSel.attr('transform',d=>`translate(${d.x},${d.y})`);}sim.on('tick',tick);
 
 const hidden=new Set();let showLow=false,horizonCutoff=Infinity;
 const visibleNode=n=>!hidden.has(n.layer)&&n.year<=horizonCutoff;
@@ -334,8 +347,20 @@ document.querySelectorAll('#horizonbuttons button').forEach(btn=>btn.onclick=()=
 const spec=document.createElement('button');spec.id='specbtn';spec.textContent='Show experimental paths';spec.onclick=()=>{showLow=!showLow;spec.classList.toggle('on',showLow);spec.textContent=showLow?'Hide experimental paths':'Show experimental paths';updateVisibility();};legend.appendChild(spec);
 legendTitle.onclick=()=>{if(window.innerWidth>760)return;const open=legend.classList.toggle('open');legendTitle.setAttribute('aria-expanded',String(open));};legendTitle.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();legendTitle.click();}};
 
-function drawAxis(top,bottom){axisG.selectAll('*').remove();[2026,2036,2041,2046].forEach(y=>{axisG.append('line').attr('class','yeargrid').attr('x1',xScale(y)).attr('x2',xScale(y)).attr('y1',top).attr('y2',bottom);axisG.append('text').attr('class','yearlbl').attr('x',xScale(y)).attr('y',bottom+23).text(y===2026?'NOW':y);});axisG.append('text').attr('class','axisnote').attr('x',xScale(2026)).attr('y',top-12).text('◄ ESTABLISHED ACTION');axisG.append('text').attr('class','axisnote').attr('x',xScale(2046)).attr('y',top-12).attr('text-anchor','end').text('SCENARIO HORIZONS — NOT FORECASTS ►');}
-function bounds(){const visible=NODES.filter(visibleNode);return{x0:d3.min(visible,d=>d.x-d.r-12)??0,y0:d3.min(visible,d=>d.y-d.r-25)??0,x1:d3.max(visible,d=>d.x+d.r+82)??W,y1:d3.max(visible,d=>d.y+d.r+38)??H};}
+function drawAxis(top,bottom){
+  axisG.selectAll('*').remove();
+  MILESTONES.forEach((year,i)=>{
+    const x=milestoneX(year),left=x-milestoneGap/2,right=x+milestoneGap/2;
+    axisG.append('rect').attr('class',`milestoneband${i%2?' alt':''}`).attr('x',left).attr('y',top).attr('width',right-left).attr('height',bottom-top);
+    axisG.append('line').attr('class','yeargrid').attr('x1',x).attr('x2',x).attr('y1',top).attr('y2',bottom);
+    const label=axisG.append('text').attr('class','yearlbl').attr('x',x).attr('y',bottom+22);
+    label.append('tspan').attr('x',x).text(year);
+    label.append('tspan').attr('class','yearsub').attr('x',x).attr('dy',12).text(year===2026?'CURRENT BASELINE':year===2036?'SCALE-UP SCENARIO':year===2041?'COORDINATION SCENARIO':'VALIDATION SCENARIO');
+  });
+  axisG.append('text').attr('class','axisnote').attr('x',milestoneX(2026)-milestoneGap/2).attr('y',top-12).text('SCENARIO-MILESTONE AXIS · EQUAL BANDS, NOT ELAPSED TIME');
+  axisG.append('text').attr('class','axisnote').attr('x',milestoneX(2046)+milestoneGap/2).attr('y',top-12).attr('text-anchor','end').text('CAUSAL DIRECTION ►');
+}
+function bounds(){const visible=NODES.filter(visibleNode),years=MILESTONES.filter(year=>visible.some(n=>n.year===year)),axisMin=years.length?milestoneX(years[0])-milestoneGap/2:0,axisMax=years.length?milestoneX(years[years.length-1])+milestoneGap/2:W;return{x0:Math.min(axisMin,d3.min(visible,d=>d.x-d.r-12)??axisMin),y0:d3.min(visible,d=>d.y-d.r-25)??0,x1:Math.max(axisMax,d3.max(visible,d=>d.x+d.r+82)??axisMax),y1:d3.max(visible,d=>d.y+d.r+38)??H};}
 function fit(){const b=bounds(),pad=42,bw=b.x1-b.x0+pad*2,bh=b.y1-b.y0+pad*2,mobile=W<760,leftReserve=mobile?0:300,rightReserve=mobile?0:30,usableW=W-leftReserve-rightReserve,base=Math.min(usableW/bw,H/bh),k=mobile?Math.max(.38,Math.min(.62,base*2.65)):Math.max(.16,Math.min(.95,base)),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,tx=mobile?20-b.x0*k:leftReserve+usableW/2-cx*k,ty=H/2-cy*k+(mobile?45:80);drawAxis(b.y0-5,b.y1+5);svg.transition().duration(450).call(zoom.transform,d3.zoomIdentity.translate(tx,ty).scale(k));}
 sim.on('end',fit);setTimeout(fit,450);setTimeout(fit,1400);
 
