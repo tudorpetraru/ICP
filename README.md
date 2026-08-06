@@ -7,6 +7,7 @@
 - [AGI Transition Policy Map](./agi_transition_map.html)
 - [Superintelligence Pathways Map](./superintelligence_pathways_map.html)
 - [Longevity Escape Velocity / Human Immortality Blueprint](./longevity_immortality_blueprint.html)
+- [Healthy Aging: Intervention Entry Points](./aging_mortality_intervention_map.html)
 
 ## Why this exists
 

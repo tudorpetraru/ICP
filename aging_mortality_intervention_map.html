@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="An evidence-led systems map of intervention entry points for reducing avoidable mortality and supporting healthy aging across 2036, 2041, and 2046 scenario horizons.">
+<link rel="icon" href="data:,">
+<title>Healthy Aging: Intervention Entry Points</title>
+<script src="./navigation-clearance.js?v=4" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+  :root{
+    --paper:#f6f4ee;--panel:rgba(246,244,238,.95);--ink:#20242e;--strong:#14161c;--dim:#6b7285;
+    --grid:#dcd8cc;--grid-soft:#e7e3d8;--edge:#39435a;--feedback:#8a7d5e;--up:#c96a1e;--down:#0f7ea3;
+    --high:#2a7f72;--medium:#b46b24;--low:#c81e2e;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font-family:'IBM Plex Mono',monospace}
+  #chart{position:absolute;inset:0}
+  svg{display:block;width:100%;height:100%;cursor:grab}
+  svg:active{cursor:grabbing}
+
+  #titleblock{position:absolute;top:0;left:0;max-width:430px;padding:14px 18px;background:var(--panel);backdrop-filter:blur(6px);border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);z-index:10}
+  #titleblock h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:17px;line-height:1.15;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--strong)}
+  #titleblock .sub{margin-top:6px;font-size:11.5px;line-height:1.48;color:var(--dim)}
+  #titleblock .rev{margin-top:7px;font-size:10.5px;letter-spacing:.12em;color:var(--dim)}
+  #titlelinks{display:flex;gap:12px;margin-top:8px;font-size:10.5px}
+  #titlelinks a{color:var(--down);text-decoration:none;border-bottom:1px solid rgba(15,126,163,.35)}
+
+  #legend{position:absolute;bottom:12px;left:12px;width:262px;padding:12px 14px;background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--grid);border-radius:6px;box-shadow:0 8px 24px rgba(20,22,28,.07);z-index:10;max-height:calc(100vh - 180px);overflow-y:auto}
+  .lg-title{font-size:10px;letter-spacing:.14em;color:var(--dim);margin-bottom:8px;white-space:nowrap}
+  .lg-row{display:flex;align-items:center;gap:8px;font-size:11.5px;padding:3px;border-radius:3px;cursor:pointer;user-select:none}
+  .lg-row:hover{background:rgba(0,0,0,.05)}
+  .lg-row.off{opacity:.35}
+  .lg-swatch{width:11px;height:11px;border-radius:2px;flex:none}
+  .legend-section{margin-top:9px;padding-top:8px;border-top:1px solid var(--grid)}
+  #edgekey{font-size:10.5px;color:var(--dim);line-height:1.35}
+  .ek{display:flex;align-items:center;gap:7px;min-height:17px;margin:3px 0}
+  .ek svg{width:24px;min-width:24px}
+  .confidence-row{display:flex;align-items:center;gap:7px;margin:4px 0;font-size:10.5px;color:var(--dim)}
+  .confidence-line{width:22px;height:3px;border-radius:2px;background:var(--edge)}
+  .confidence-line.high{opacity:.42}.confidence-line.medium{opacity:.25}.confidence-line.low{opacity:.13}
+  #horizonbuttons{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  #horizonbuttons button,#specbtn{border:1px solid #9c978a;border-radius:3px;background:transparent;color:#4f5668;font-family:inherit;font-size:9.5px;line-height:1.2;letter-spacing:.03em;text-transform:uppercase;cursor:pointer;padding:6px 4px}
+  #horizonbuttons button.on,#specbtn.on{background:#4f5668;color:var(--paper);font-weight:600;border-color:#4f5668}
+  #horizonnote{margin-top:6px;color:var(--dim);font-size:9.5px;line-height:1.4}
+  #specbtn{width:100%;margin-top:8px;padding:7px 8px}
+
+  #sitepages{position:absolute;top:14px;right:60px;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 500px);padding:7px 8px;background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--grid);border-radius:6px;z-index:21;box-shadow:0 4px 18px rgba(20,22,28,.06);overflow-x:auto;white-space:nowrap}
+  #sitepages span{font-size:10px;letter-spacing:.14em;color:var(--dim);margin-right:2px}
+  #sitepages a{display:inline-flex;align-items:center;min-height:24px;padding:5px 8px;border:1px solid var(--grid);border-radius:3px;color:#4f5668;text-decoration:none;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase}
+  #sitepages a:hover{background:rgba(20,22,28,.07)}
+  #sitepages a[aria-current="page"]{border-color:var(--ink);color:var(--ink);background:rgba(20,22,28,.06)}
+
+  #info{position:absolute;top:0;right:0;width:382px;padding:18px 20px;background:rgba(246,244,238,.97);backdrop-filter:blur(6px);border-left:1px solid var(--grid);border-bottom:1px solid var(--grid);z-index:12;display:none;max-height:100vh;overflow-y:auto;overscroll-behavior:contain}
+  #info.show{display:block}
+  #info-close{position:sticky;top:0;float:right;margin:-8px -9px 8px 10px;padding:6px 8px;border:1px solid #bdb8aa;border-radius:3px;background:var(--paper);color:#4f5668;font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;z-index:2}
+  #info .i-layer{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:5px}
+  #info h2{margin:0 0 8px;font-family:'Space Grotesk',sans-serif;font-size:19px;line-height:1.25;color:var(--strong)}
+  #info .i-meta{display:flex;gap:7px;flex-wrap:wrap;font-size:10.5px;color:var(--dim);margin-bottom:10px}
+  .chip{padding:3px 6px;border:1px solid var(--grid);border-radius:3px;background:rgba(255,255,255,.45)}
+  .chip.high{color:var(--high);border-color:rgba(42,127,114,.45)}.chip.medium{color:var(--medium);border-color:rgba(180,107,36,.45)}.chip.low{color:var(--low);border-color:rgba(200,30,46,.4)}
+  #info p{font-size:12.5px;line-height:1.57;margin:0}
+  #info .i-maint{margin-top:9px;font-size:11.5px;color:var(--up);line-height:1.45}
+  #info .i-section{margin-top:11px;padding-top:9px;border-top:1px solid var(--grid)}
+  #info .i-label{font-size:9.5px;color:var(--dim);letter-spacing:.14em;text-transform:uppercase;margin-bottom:5px}
+  #i-uncertainty{font-size:11.5px;line-height:1.5}
+  #i-sources{display:grid;gap:5px}
+  #i-sources a{font-size:10.8px;line-height:1.4;color:var(--down);text-decoration:none;border-bottom:1px solid rgba(15,126,163,.2);padding-bottom:3px}
+  #i-deps{font-size:11.2px;line-height:1.55}
+  #i-deps b{color:var(--up)}#i-deps i{color:var(--down);font-style:normal;font-weight:600}
+  #info .i-hint{margin-top:9px;font-size:10px;color:var(--dim)}
+
+  #guidebtn{position:absolute;top:14px;right:14px;width:36px;height:36px;border:1px solid var(--grid);border-radius:50%;background:var(--panel);color:var(--strong);font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;z-index:22;cursor:pointer;box-shadow:0 4px 18px rgba(20,22,28,.08);animation:helpPulse 2.8s ease-in-out infinite}
+  #guidebtn[aria-expanded="true"]{animation:none}
+  @keyframes helpPulse{0%,100%{transform:scale(1);box-shadow:0 4px 18px rgba(20,22,28,.08)}50%{transform:scale(1.06);box-shadow:0 8px 24px rgba(20,22,28,.12)}}
+  #guide{position:absolute;top:0;right:0;width:min(490px,94vw);height:100%;padding:20px 22px 24px;background:rgba(246,244,238,.99);backdrop-filter:blur(8px);border-left:1px solid var(--grid);z-index:24;overflow-y:auto;transform:translateX(102%);transition:transform .18s ease;box-shadow:-12px 0 36px rgba(20,22,28,.12)}
+  #guide.show{transform:translateX(0)}
+  #guideclose{position:absolute;top:14px;right:14px;width:30px;height:30px;border:1px solid var(--grid);border-radius:50%;background:transparent;color:var(--strong);font-size:18px;line-height:1;cursor:pointer}
+  #guide h2{margin:2px 38px 12px 0;font-family:'Space Grotesk',sans-serif;font-size:21px;color:var(--strong)}
+  #guide h3{font-family:'Space Grotesk',sans-serif;font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin:16px 0 8px;color:var(--strong)}
+  #guide p,#guide li{font-size:12.3px;line-height:1.58;color:var(--ink)}
+  #guide p{margin:0 0 12px}#guide ul{padding-left:18px;margin:0}#guide li{margin:6px 0}
+  #guide a{color:var(--down)}
+
+  #timehint{position:absolute;top:64px;right:16px;font-size:10.5px;color:var(--dim);letter-spacing:.07em;z-index:9;text-align:right;line-height:1.7;background:rgba(246,244,238,.88);padding:5px 8px;border-radius:3px;pointer-events:none}
+  .node{cursor:pointer}.node-shield{fill:var(--paper);opacity:.96}.node .disc{stroke-width:1.8}.node .root,.node .sink{stroke-width:3}.node .halo{fill:none;stroke-dasharray:2 4;stroke-width:.8}
+  .node text{font-size:10.5px;font-weight:600;fill:var(--ink);text-anchor:middle;pointer-events:none}.pill{fill:rgba(246,244,238,.94);stroke:var(--grid);stroke-width:.7}
+  .link{fill:none;stroke-linecap:round;stroke-linejoin:round}.flow{stroke-dasharray:3 6;animation:flow 1.4s linear infinite}@keyframes flow{to{stroke-dashoffset:-9}}
+  .pulse{transform-box:fill-box;transform-origin:center;animation:breathe 3.2s ease-in-out infinite}@keyframes breathe{0%,100%{opacity:.14;transform:scale(1)}50%{opacity:.5;transform:scale(1.26)}}
+  .edgelabel{font-size:9.5px;fill:var(--dim);text-anchor:middle;pointer-events:none;opacity:0}.yearlbl{font-size:12.5px;fill:var(--dim);text-anchor:middle;font-weight:600}.yeargrid{stroke:var(--grid-soft);stroke-width:1}.axisnote{font-size:10.5px;fill:var(--dim);letter-spacing:.1em;font-weight:500}
+  [role="button"]:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--down);outline-offset:3px}
+  @media (prefers-reduced-motion:reduce){.flow,.pulse,#guidebtn{animation:none}.pulse{opacity:.3}*{scroll-behavior:auto!important}}
+  @media (max-width:760px){
+    #titleblock{top:8px;left:8px;right:8px;max-width:none;padding:9px 11px;border:1px solid var(--grid);border-radius:5px}
+    #titleblock h1{font-size:14px}.sub,.rev{display:none}#titlelinks{margin-top:5px;font-size:9.5px}
+    #sitepages{top:76px;left:8px;right:8px;max-width:none;padding:7px;flex-wrap:wrap;overflow-x:hidden;white-space:normal;row-gap:4px}
+    #sitepages span{display:none}#sitepages a{font-size:9px;padding:4px 5px;min-height:22px}
+    #legend{left:8px;bottom:8px;width:240px;max-height:40px;overflow:hidden;padding:9px 11px;transition:max-height .2s ease}
+    #legend.open{max-height:calc(100vh - 152px);overflow-y:auto}.lg-title{cursor:pointer;margin-bottom:10px}.lg-title:after{content:' +';color:var(--down);font-weight:600}#legend.open .lg-title:after{content:' -'}
+    #info{top:auto!important;left:8px;right:8px;bottom:8px;width:auto;max-height:67vh;border:1px solid var(--grid);border-radius:6px;padding:16px}
+    #guidebtn{top:14px;right:14px}#timehint{display:none}
+  }
+  @media print{html,body{width:1600px;height:1000px}#guidebtn,#sitepages{display:none}}
+</style>
+</head>
+<body>
+<div id="chart"></div>
+
+<div id="titleblock">
+  <h1>Healthy Aging: Intervention Entry Points</h1>
+  <div class="sub">Reduce avoidable premature death, compress morbidity, preserve functional ability, and support a dignified death. Future labels are scenario horizons, never forecast guarantees.</div>
+  <div class="rev">REV A · AUG 2026 · 30 NODES · EVIDENCE-LED SCENARIOS</div>
+  <div id="titlelinks"><a href="#" id="sourceslink">Source registry</a></div>
+</div>
+
+<div id="legend" aria-label="Diagram controls">
+  <div class="lg-title" role="button" tabindex="0" aria-expanded="false">LAYERS — CLICK TO TOGGLE</div>
+</div>
+
+<div id="info" aria-live="polite">
+  <button id="info-close" type="button" aria-label="Close node details">Close</button>
+  <div class="i-layer" id="i-layer"></div>
+  <h2 id="i-name"></h2>
+  <div class="i-meta" id="i-meta"></div>
+  <p id="i-desc"></p>
+  <div class="i-maint" id="i-maint"></div>
+  <div class="i-section"><div class="i-label">Uncertainty</div><div id="i-uncertainty"></div></div>
+  <div class="i-section"><div class="i-label">Primary sources</div><div id="i-sources"></div></div>
+  <div class="i-section"><div class="i-label">Direct pathways</div><div id="i-deps"></div></div>
+  <div class="i-hint">Hover or select a node to trace · select empty space to clear</div>
+</div>
+
+<nav id="sitepages" aria-label="Site pages">
+  <span>PAGES</span>
+  <a href="./index.html">ICP Rev E</a>
+  <a href="./multiplanetary_society_diagram.html">Multiplanetary Closure</a>
+  <a href="./agi_transition_map.html">AGI Transition</a>
+  <a href="./superintelligence_pathways_map.html">ASI Pathways</a>
+  <a href="./longevity_immortality_blueprint.html">Longevity</a>
+  <a href="./aging_mortality_intervention_map.html" aria-current="page">Aging &amp; Mortality</a>
+</nav>
+
+<button id="guidebtn" type="button" aria-controls="guide" aria-expanded="false" title="Open guide">?</button>
+<aside id="guide" aria-label="Logic, limits, and source registry" aria-hidden="true">
+  <button id="guideclose" type="button" aria-label="Close guide">×</button>
+  <h2>Logic, limits &amp; sources</h2>
+  <p>This is a public-health systems map, not individualized diagnosis or treatment guidance. It places population and system levers first, clinical prevention next, and personal action as enabled by the surrounding system.</p>
+  <h3>Read the horizons</h3>
+  <ul>
+    <li><strong>2036:</strong> broad scale-up of proven prevention, vaccination, clean air, heat plans, age-friendly design and telehealth.</li>
+    <li><strong>2041:</strong> longitudinal multi-condition prevention and earlier community detection, constrained by workforce and climate capacity.</li>
+    <li><strong>2046:</strong> validated biomarkers and possible disease-specific geroscience only after human outcome, safety, cost and access evidence.</li>
+  </ul>
+  <p>These are scenario horizons, not promises. Solid pathways represent established actions. Medium-confidence pathways depend on implementation and coordination. Low-confidence pathways remain experimental.</p>
+  <h3>Interpretation rules</h3>
+  <ul>
+    <li>High confidence means a policy or care action is evidence-supported; it does not guarantee equitable delivery.</li>
+    <li>Medium confidence means data-enabled coordination or scale-up is plausible but system capacity is uncertain.</li>
+    <li>Low confidence means geroscience biomarkers or therapies require prospective human validation.</li>
+    <li>Anti-aging supplements and cure-of-aging claims are explicitly excluded.</li>
+    <li>At advanced frailty or serious illness, autonomy, comfort and dignity may be better goals than life extension.</li>
+  </ul>
+  <h3>Primary source registry</h3>
+  <div id="guide-sources"></div>
+</aside>
+
+<div id="timehint">HOVER / SELECT NODE → TRACE · DRAG · SCROLL-ZOOM<br>SCENARIO HORIZON → 2036 → 2041 → 2046</div>
+
+<script>
+const PAPER='#f6f4ee',INK='#20242e',STRONG='#14161c',DIM='#6b7285',GRID='#dcd8cc',EDGE='#39435a',FEEDBACK='#8a7d5e',UP='#c96a1e',DOWN='#0f7ea3';
+const LAYERS={
+  structural:{name:'Structural / public policy',color:'#e94560'},
+  built:{name:'Built / environmental',color:'#6b8299'},
+  community:{name:'Community / social',color:'#e08b3e'},
+  healthcare:{name:'Healthcare / prevention',color:'#3a97a6'},
+  personal:{name:'Enabled personal action',color:'#2a9d8f'},
+  future:{name:'Future validation gate',color:'#7b6bf0'}
+};
+const ORDER=['structural','built','community','healthcare','personal','future'];
+const SOURCES={
+  SDOH:{title:'World report on social determinants of health equity: executive summary',org:'WHO',url:'https://www.who.int/publications/i/item/B09387'},
+  NCD:{title:'Tackling NCDs: best buys and other recommended interventions, 2nd ed.',org:'WHO',url:'https://www.who.int/publications/i/item/9789240091078'},
+  PHC:{title:'Primary health care',org:'WHO',url:'https://www.who.int/news-room/fact-sheets/detail/primary-health-care'},
+  UHC:{title:'Universal health coverage',org:'WHO',url:'https://www.who.int/health-topics/universal-health-coverage/'},
+  AIR:{title:'Ambient (outdoor) air pollution',org:'WHO',url:'https://www.who.int/en/news-room/fact-sheets/detail/ambient-%28outdoor%29-air-quality-and-health'},
+  MOB:{title:'Guidance on safe environments and mobility',org:'WHO',url:'https://www.who.int/tools/compendium-on-health-and-environment/safe-environments-and-mobility'},
+  HEAT:{title:'Heat-health action plans: guidance, second edition',org:'WHO Europe',url:'https://www.who.int/europe/publications/i/item/9789289062930'},
+  SOCIAL:{title:'From loneliness to social connection: charting a path to healthier societies',org:'WHO',url:'https://www.who.int/publications/i/item/978240112360'},
+  ICOPE:{title:'Integrated care for older people (ICOPE)',org:'WHO',url:'https://www.who.int/publications/b/71300'},
+  STEADI:{title:'Pharmacy Care (STEADI-Rx)',org:'CDC',url:'https://www.cdc.gov/steadi/hcp/clinical-resources/pharmacy-care.html'},
+  NIA:{title:'Biology of Aging',org:'National Institute on Aging',url:'https://www.nia.nih.gov/about/budget/biology-aging'},
+  BIO:{title:'Biomarkers of Aging for the Identification and Evaluation of Longevity Interventions',org:'PubMed Central',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC11088934/'}
+};
+const HORIZONS={
+  2026:{label:'Established now',detail:'Action exists today; coverage, quality and equity remain implementation variables.'},
+  2036:{label:'2036 scale-up scenario',detail:'Broad deployment of proven prevention, clean environments, age-friendly design and connected care.'},
+  2041:{label:'2041 coordination scenario',detail:'Longitudinal, multi-condition prevention becomes plausible where workforce, trust and data systems hold.'},
+  2046:{label:'2046 validation scenario',detail:'Technical aging interventions remain gated by human outcomes, safety, cost and access.'}
+};
+const N=(id,name,layer,r,year,evidence,uncertainty,desc,sources,extra={})=>({id,name,layer,r,year,evidence,uncertainty,desc,sources,...extra});
+const NODES=[
+  N('GOAL','Healthy-Aging Goal','structural',24,2026,'high','Low uncertainty about the goal; outcomes depend on distribution, execution and local context.','Reduce avoidable premature death, compress morbidity, preserve functional ability, and support a dignified death. This is a system target, not a promise to cure aging.',['SDOH','PHC'],{frag:'maintain',root:true}),
+  N('EARLY','Early-Life Investment','structural',18,2026,'high','Benefits are well supported; timing, program quality and political continuity vary.','Build educational, metabolic, cognitive and social reserve before later-life risk accumulates. Intergenerational disadvantage starts early and compounds.',['SDOH'],{frag:'maintain'}),
+  N('INCOME','Income Security / Protection','structural',20,2026,'high','Policy effects are established; benefit size depends on adequacy, take-up and labor conditions.','Reduce material hardship, hazardous exposure and delayed care. Illness can destroy income; social protection interrupts the loop.',['SDOH','UHC'],{frag:'maintain'}),
+  N('COMMERCIAL','Commercial-Risk Regulation','structural',19,2026,'high','Population effects are established; industry response and enforcement determine reach.','Change price, availability and marketing of tobacco, alcohol and unhealthy products. Regulation moves risk without requiring perfect individual willpower.',['NCD'],{frag:'maintain'}),
+  N('UHC','Universal Coverage','structural',21,2026,'high','Coverage improves access, but nominal entitlement can coexist with cost, workforce and quality gaps.','Protect continuity through illness and remove avoidable financial barriers to prevention, treatment, rehabilitation and palliative care.',['UHC','PHC','SDOH'],{frag:'maintain'}),
+
+  N('CLEAN','Clean Energy / Emissions','built',19,2026,'high','Health direction is well established; transition speed and exposure reduction vary by jurisdiction.','Reduce ambient and household air pollution while supporting climate mitigation. Clean transport can also reduce injury and improve activity.',['AIR','MOB'],{frag:'maintain'}),
+  N('HOUSING','Safe Housing / WASH','built',18,2026,'high','Core protections are established; affordability, maintenance and climate exposure remain uneven.','Safe homes, clean household energy, water, sanitation and hygiene reduce infection, injury and respiratory exposure.',['SDOH','MOB'],{frag:'maintain'}),
+  N('MOBILITY','Age-Friendly Mobility','built',20,2026,'high','Built-environment effects are established; delivery depends on land use, transport budgets and universal design.','Walkable streets, safe transport and accessible public space preserve activity and connection. Mobility is a health intervention in concrete.',['MOB','SOCIAL'],{frag:'maintain'}),
+  N('HEAT','Climate / Heat Resilience','built',19,2036,'high','Heat planning is evidence-supported; future hazard intensity, infrastructure and reach are uncertain.','Heat-health plans, cooling access and resilient infrastructure reduce avoidable exposure. Climate capacity becomes a binding constraint on healthy aging.',['HEAT','SDOH'],{frag:'maintain'}),
+
+  N('CONNECTION','Social Connection','community',19,2026,'high','Association and intervention evidence support action; local program effects and sustained participation vary.','Accessible places and community programs reduce isolation and sustain participation. Connection depends on mobility, safety and time.',['SOCIAL','MOB'],{frag:'maintain'}),
+  N('CAREGIVER','Caregiver Support','community',19,2026,'high','Need is clear; effect depends on respite supply, benefits, workforce quality and cultural fit.','Respite, training, income support and a capable care workforce interrupt the cycle from unmet need to crisis and deeper caregiver burden.',['SDOH','ICOPE','PHC'],{frag:'maintain'}),
+  N('TRUST','Health Literacy / Trust','community',17,2026,'high','Respectful communication is foundational; trust is context-specific and can be lost faster than it is built.','Trusted outreach and usable information convert nominal access into sustained prevention and care. Fragmentation and discrimination reverse the loop.',['PHC','SOCIAL'],{frag:'maintain'}),
+
+  N('PRIMARY','Continuous Primary Care','healthcare',23,2026,'high','The care model is established; continuity is limited by financing, workforce, records and access.','Connect vaccination, detection, cardiometabolic treatment, mental health, rehabilitation and palliative care across the life course.',['PHC','UHC'],{frag:'maintain'}),
+  N('IMMUN','Life-Course Immunization','healthcare',18,2026,'high','Effectiveness is pathogen- and population-specific; uptake, supply and evolution of threats remain variable.','Prevent avoidable infection and complications across the life course. Delivery depends on access, trust and public-health readiness.',['PHC','UHC'],{frag:'maintain'}),
+  N('CARDIO','Cardiometabolic Control','healthcare',21,2026,'high','Benefits of risk detection and treatment are established; adherence, intensification and access determine realized effect.','Control blood pressure, lipids, diabetes and kidney risk before organ damage accumulates. Protocols fail when follow-up disappears.',['NCD','PHC'],{frag:'maintain'}),
+  N('CANCER','Cancer Prevention / Screening','healthcare',19,2026,'high','Prevention is strong; screening benefit depends on age, risk, test quality and follow-up capacity.','Reduce carcinogenic exposure, vaccinate where indicated, and screen according to risk and guidelines. Detection without treatment access is not a program.',['NCD','PHC'],{frag:'maintain'}),
+  N('CESSATION','Tobacco / Alcohol / Mental Care','healthcare',19,2026,'high','Effective interventions exist; stigma, commercial exposure and care access constrain reach.','Pair cessation and alcohol-risk care with accessible mental-health and suicide-prevention services. Risk clusters; care cannot remain siloed.',['NCD','PHC'],{frag:'maintain'}),
+  N('ICOPE','Integrated Older-Person Assessment','healthcare',19,2026,'high','Integrated assessment is established guidance; downstream benefit requires referral capacity and follow-through.','Track mobility, cognition, nutrition, vision, hearing, mood and social support together. A single-disease visit misses coupled decline.',['ICOPE','PHC'],{frag:'maintain'}),
+  N('FALLS','Falls / Medication / Home Safety','healthcare',19,2026,'high','Multifactorial prevention is established; risk changes over time and requires repeated review.','Combine strength and balance, medication review, vision, footwear and home safety. A fall can start a self-reinforcing frailty loop.',['STEADI','ICOPE'],{frag:'maintain'}),
+  N('REHAB','Rehabilitation','healthcare',18,2026,'high','Rehabilitation improves function in defined settings; access, intensity and continuity vary.','Restore function after injury or illness and prevent deconditioning from becoming permanent dependence. Rehabilitation is part of primary care, not an afterthought.',['PHC','ICOPE'],{frag:'maintain'}),
+  N('LTC','Long-Term / Palliative Care','healthcare',21,2026,'high','Need and core principles are established; quality, financing and availability are highly uneven.','Support daily function, autonomy, comfort and goal-concordant care. A dignified death is an outcome, not a technical failure.',['PHC','UHC','ICOPE'],{frag:'maintain',sink:true}),
+  N('TELE','Telehealth / Shared Records','healthcare',17,2036,'medium','Tools are mature in many settings; benefit depends on workflow, inclusion, interoperability and data governance.','Extend continuity and monitoring when digital access supports care rather than replacing it. A portal is not a workforce.',['PHC','UHC'],{frag:'maintain'}),
+
+  N('BEHAVIOR','Enabled Personal Behaviors','personal',21,2026,'high','Direction of benefit is established; feasible choices are constrained by price, safety, time, marketing, disability and care access.','Avoid tobacco, reduce alcohol exposure, remain active, eat a healthy pattern, participate socially and engage with recommended care. The upper layers determine what is feasible.',['NCD','PHC','SDOH'],{frag:'maintain'}),
+  N('FUNCTION','Functional Ability','personal',23,2036,'high','Function can improve at population level; individual trajectories remain heterogeneous and stochastic.','The practical outcome is more time with mobility, cognition, participation and autonomy - not an abstract biological-age score.',['ICOPE','PHC','SOCIAL'],{frag:'maintain',sink:true}),
+
+  N('H36','2036 Proven Scale-Up','future',22,2036,'medium','High confidence that the tools are useful; medium confidence that deployment will be equitable and durable.','Broad scale-up of current best buys: prevention, vaccination, clean air, heat plans, age-friendly design, falls programs, telehealth and interoperable records.',['NCD','PHC','AIR','HEAT','MOB'],{frag:'maintain'}),
+  N('H41','2041 Longitudinal Prevention','future',22,2041,'medium','Plausible in stronger systems; workforce, climate adaptation, privacy, bias and digital exclusion can bind.','Combine clinical, functional, environmental and wearable data for multi-condition prevention and earlier community detection. Coordination, not prediction alone, creates value.',['PHC','ICOPE','HEAT'],{frag:'maintain'}),
+  N('BIOMARK','2046 Validated Biomarkers','future',19,2046,'low','Experimental. Biomarkers must predict clinical outcomes prospectively and generalize across populations before use as intervention surrogates.','Biomarker panels may improve risk stratification or shorten trials only after analytical and clinical validation. Correlation with age is not enough.',['BIO','NIA'],{frag:'maintain'}),
+  N('GERO','Disease-Specific Geroscience','future',20,2046,'low','Experimental. Human benefit, harms, interactions, cost and access are unresolved; no population recommendation follows from animal lifespan results.','Possible disease-specific interventions enter only after randomized human outcome evidence, safety, affordability and equitable access. Anti-aging supplements and cure claims are excluded.',['NIA','BIO'],{frag:'maintain'}),
+  N('IMPLEMENT','Implementation-Led Aging','future',24,2046,'medium','A scenario, not a forecast. It requires sustained coordination across policy, place, community and care.','Prevention, clean environments, social protection and primary care scale together. Morbidity is delayed and functional ability improves without waiting for a single breakthrough.',['SDOH','NCD','PHC','ICOPE'],{frag:'maintain',sink:true}),
+  N('FRAGMENT','Fragmented Transition','future',23,2046,'medium','A risk scenario, not a forecast. Constraint severity differs by region and can change quickly.','Climate hazards, inequality, antimicrobial resistance, workforce shortages, digital exclusion and commercial pressure offset technical progress. More tools can coexist with worse access.',['SDOH','HEAT','UHC','PHC'],{frag:'maintain',sink:true})
+];
+const L=(source,target,type='s',conf='high',label='',sources=[])=>({source,target,type,conf,label,sources});
+const LINKS=[
+  L('GOAL','EARLY','s','high','build reserve',['SDOH']),L('GOAL','INCOME','s','high','protect capability',['SDOH']),L('GOAL','COMMERCIAL','s','high','shift exposure',['NCD']),L('GOAL','UHC','s','high','make care reachable',['UHC']),
+  L('EARLY','BEHAVIOR','w','high','lifelong capability',['SDOH']),L('INCOME','HOUSING','s','high','afford safety',['SDOH']),L('INCOME','PRIMARY','s','high','reduce delayed care',['SDOH','PHC']),L('PRIMARY','INCOME','f','high','poverty-illness loop',['SDOH','UHC']),
+  L('COMMERCIAL','CESSATION','s','high','reduce exposure',['NCD']),L('COMMERCIAL','CANCER','s','high','population prevention',['NCD']),L('UHC','PRIMARY','s','high','finance continuity',['UHC','PHC']),L('UHC','LTC','s','high','protect access',['UHC']),
+  L('CLEAN','MOBILITY','s','high','clean-city co-benefits',['AIR','MOB']),L('MOBILITY','CLEAN','f','high','active transport',['AIR','MOB']),L('HOUSING','FALLS','w','high','safer home',['MOB','STEADI']),L('MOBILITY','CONNECTION','s','high','accessible participation',['MOB','SOCIAL']),L('CONNECTION','MOBILITY','f','high','mobility-connection loop',['SOCIAL']),L('HEAT','H36','s','high','heat plans',['HEAT']),
+  L('CONNECTION','FUNCTION','s','high','sustain participation',['SOCIAL']),L('CAREGIVER','LTC','s','high','formal support',['ICOPE','PHC']),L('LTC','CAREGIVER','f','high','caregiver burden loop',['ICOPE']),L('TRUST','PRIMARY','s','high','engagement',['PHC']),L('PRIMARY','TRUST','f','high','prevention-trust loop',['PHC']),
+  L('PRIMARY','IMMUN','s','high','delivery rail',['PHC']),L('PRIMARY','CARDIO','s','high','continuous control',['PHC','NCD']),L('PRIMARY','CANCER','s','high','screen + follow-up',['PHC']),L('PRIMARY','CESSATION','s','high','integrated care',['PHC','NCD']),L('PRIMARY','ICOPE','s','high','whole-person view',['PHC','ICOPE']),L('PRIMARY','REHAB','s','high','early referral',['PHC']),L('PRIMARY','LTC','w','high','goals + continuity',['PHC']),
+  L('ICOPE','FALLS','s','high','detect decline',['ICOPE']),L('FALLS','REHAB','s','high','restore reserve',['STEADI','ICOPE']),L('REHAB','FALLS','f','high','fall-frailty loop',['STEADI']),L('ICOPE','LTC','w','high','match support',['ICOPE']),
+  L('MOBILITY','BEHAVIOR','s','high','make activity feasible',['MOB']),L('CONNECTION','BEHAVIOR','s','high','support participation',['SOCIAL']),L('TRUST','BEHAVIOR','w','high','usable guidance',['PHC']),L('CARDIO','FUNCTION','s','high','prevent organ loss',['NCD']),L('FALLS','FUNCTION','s','high','preserve mobility',['STEADI']),L('REHAB','FUNCTION','s','high','restore function',['PHC','ICOPE']),L('BEHAVIOR','FUNCTION','w','high','compound reserve',['NCD','PHC']),
+  L('IMMUN','H36','s','high','broader vaccination',['PHC']),L('CARDIO','H36','s','high','protocol scale-up',['NCD']),L('CLEAN','H36','s','high','clean-air policy',['AIR']),L('MOBILITY','H36','s','high','age-friendly design',['MOB']),L('TELE','H36','w','medium','extend access',['PHC']),L('FALLS','H36','w','high','falls programs',['STEADI']),
+  L('H36','H41','s','medium','longitudinal data',['PHC','ICOPE']),L('TELE','H41','s','medium','shared records',['PHC']),L('ICOPE','H41','s','medium','multi-domain signal',['ICOPE']),L('HEAT','H41','w','medium','climate constraint',['HEAT']),L('CAREGIVER','H41','w','medium','workforce constraint',['ICOPE']),
+  L('H41','BIOMARK','w','low','prospective cohorts',['BIO']),L('BIOMARK','GERO','s','low','randomized human benefit',['BIO','NIA']),L('GERO','IMPLEMENT','w','low','only after full gate',['BIO','NIA']),
+  L('H36','IMPLEMENT','s','medium','execution compounds',['NCD','PHC']),L('H41','IMPLEMENT','w','medium','coordination holds',['PHC','ICOPE']),L('FUNCTION','IMPLEMENT','s','high','real-world outcome',['ICOPE']),
+  L('INCOME','FRAGMENT','f','medium','inequality persists',['SDOH']),L('HEAT','FRAGMENT','s','medium','climate overload',['HEAT']),L('UHC','FRAGMENT','f','medium','coverage gaps',['UHC']),L('TELE','FRAGMENT','f','medium','digital exclusion',['PHC']),L('CAREGIVER','FRAGMENT','f','medium','workforce shortage',['ICOPE'])
+];
+
+const chart=document.getElementById('chart'),info=document.getElementById('info');
+const W=window.innerWidth,H=window.innerHeight,GRAPH_W=W<760?1740:Math.max(W,1480);
+const xScale=d3.scaleLinear().domain([2026,2036,2041,2046]).range([Math.max(185,GRAPH_W*.14),GRAPH_W*.46,GRAPH_W*.69,GRAPH_W-110]).clamp(true);
+const band={structural:.24,built:.36,community:.47,healthcare:.59,personal:.72,future:.84};
+const nodeById=Object.fromEntries(NODES.map(n=>[n.id,n]));
+const svg=d3.select(chart).append('svg').attr('viewBox',[0,0,W,H]).attr('role','application').attr('aria-label','Interactive healthy-aging intervention map. Pan and zoom, then select nodes to trace causal pathways.');
+const g=svg.append('g'),defs=svg.append('defs');
+[['arrow',EDGE],['up',UP],['down',DOWN]].forEach(([id,color])=>defs.append('marker').attr('id',id).attr('viewBox','0 -5 10 10').attr('refX',9).attr('refY',0).attr('markerWidth',5.5).attr('markerHeight',5.5).attr('orient','auto').append('path').attr('d','M0,-5L10,0L0,5').attr('fill',color));
+const axisG=g.append('g');
+const zoom=d3.zoom().scaleExtent([.16,4]).on('zoom',e=>g.attr('transform',e.transform));
+svg.call(zoom).on('click',clearTrace);
+
+ORDER.forEach(layer=>{
+  const group=NODES.filter(n=>n.layer===layer).sort((a,b)=>a.year-b.year||a.name.localeCompare(b.name));
+  group.forEach((n,i)=>{const lane=i-(group.length-1)/2;n.x=xScale(n.year);n.y=H*band[layer]+lane*27;});
+});
+const sim=d3.forceSimulation(NODES)
+  .force('link',d3.forceLink(LINKS).id(d=>d.id).distance(l=>l.type==='f'?125:92).strength(l=>l.type==='s'?.11:.045))
+  .force('charge',d3.forceManyBody().strength(-500))
+  .force('collide',d3.forceCollide().radius(d=>d.r+34))
+  .force('x',d3.forceX(d=>xScale(d.year)).strength(.93))
+  .force('y',d3.forceY(d=>H*band[d.layer]).strength(.2));
+
+const opacity=d=>d.conf==='high'?.38:d.conf==='medium'?.25:.13;
+const linkSel=g.append('g').selectAll('path').data(LINKS).join('path').attr('class',d=>'link'+(d.type==='f'?' flow':''))
+  .attr('stroke',d=>d.type==='f'?FEEDBACK:EDGE).attr('stroke-width',d=>d.type==='s'?1.9:.95).attr('stroke-dasharray',d=>d.type==='f'?'3 6':d.conf==='low'?'2 5':null).attr('opacity',opacity);
+const edgeLbl=g.append('g').selectAll('text').data(LINKS.filter(l=>l.label)).join('text').attr('class','edgelabel').text(d=>d.label);
+
+const nodeSel=g.append('g').selectAll('g').data(NODES).join('g').attr('class','node').attr('role','button').attr('tabindex',0)
+  .attr('aria-label',d=>`${d.name}. ${LAYERS[d.layer].name}. ${HORIZONS[d.year].label}. ${d.evidence} evidence confidence.`)
+  .call(d3.drag().on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.18).restart();d.fx=d.x;d.fy=d.y;}).on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y;}).on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null;}))
+  .on('click',(e,d)=>{e.stopPropagation();trace(d);}).on('pointerenter',(e,d)=>{if(e.pointerType!=='touch')trace(d);})
+  .on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();trace(d);}});
+nodeSel.append('circle').attr('class','node-shield').attr('r',d=>d.r+(d.sink?11:9));
+nodeSel.filter(d=>d.frag==='maintain').append('circle').attr('class','pulse').attr('r',d=>d.r+4).attr('fill','none').attr('stroke',d=>LAYERS[d.layer].color).attr('stroke-width',2);
+nodeSel.append('circle').attr('class',d=>'disc'+(d.root?' root':'')+(d.sink?' sink':'')).attr('r',d=>d.r).attr('fill',d=>LAYERS[d.layer].color+'40').attr('stroke',d=>LAYERS[d.layer].color);
+nodeSel.filter(d=>d.sink).append('circle').attr('class','halo').attr('r',d=>d.r+7).attr('stroke',d=>LAYERS[d.layer].color).attr('opacity',.85);
+nodeSel.each(function(d){
+  const wrap=d3.select(this).append('g'),words=d.name.split(' '),lines=[];let cur='';
+  words.forEach(w=>{if((cur+' '+w).trim().length>16){lines.push(cur.trim());cur=w;}else cur+=' '+w;});if(cur.trim())lines.push(cur.trim());
+  const t=wrap.append('text').attr('y',d.r+14);lines.forEach((ln,i)=>t.append('tspan').attr('x',0).attr('dy',i===0?0:11).text(ln));
+  const bb=t.node().getBBox();wrap.insert('rect','text').attr('class','pill').attr('x',bb.x-5).attr('y',bb.y-2).attr('width',bb.width+10).attr('height',bb.height+4).attr('rx',3);
+});
+
+function roundedPath(points,r=15){let p=`M${points[0].x},${points[0].y}`;for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],c=points[i+1],il=Math.hypot(b.x-a.x,b.y-a.y),ol=Math.hypot(c.x-b.x,c.y-b.y);if(il<1||ol<1){p+=` L${b.x},${b.y}`;continue;}const rr=Math.min(r,il/2,ol/2),before={x:b.x-(b.x-a.x)/il*rr,y:b.y-(b.y-a.y)/il*rr},after={x:b.x+(c.x-b.x)/ol*rr,y:b.y+(c.y-b.y)/ol*rr};p+=` L${before.x},${before.y} Q${b.x},${b.y} ${after.x},${after.y}`;}const end=points[points.length-1];return `${p} L${end.x},${end.y}`;}
+const offsets=[0,-34,34,-68,68,-102,102,-136,136,-170,170];
+LINKS.slice().sort((a,b)=>a.source.year-b.source.year||a.target.year-b.target.year).forEach((e,i)=>e._lo=offsets[i%offsets.length]);
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function route(d){const dx=d.target.x-d.source.x,dir=dx>=0?1:-1,sx=d.source.x+dir*(d.source.r+2),sy=d.source.y,tx=d.target.x-dir*(d.target.r+8),ty=d.target.y,ly=clamp(Math.round(((sy+ty)/2+(d._lo||0))/34)*34,18,H+25),lead=Math.min(120,Math.max(45,Math.abs(tx-sx)*.2));let x1=sx+dir*lead,x2=tx-dir*lead;if(dir*(x2-x1)<42){const m=(sx+tx)/2;x1=m-dir*22;x2=m+dir*22;}const pts=[{x:sx,y:sy},{x:x1,y:sy},{x:x1,y:ly},{x:x2,y:ly},{x:x2,y:ty},{x:tx,y:ty}];return{path:roundedPath(pts,d.type==='s'?18:14),x:(x1+x2)/2,y:ly-5};}
+function tick(){LINKS.forEach(d=>d._r=route(d));linkSel.attr('d',d=>d._r.path);edgeLbl.attr('x',d=>d._r.x).attr('y',d=>d._r.y);nodeSel.attr('transform',d=>`translate(${d.x},${d.y})`);}sim.on('tick',tick);
+
+const hidden=new Set();let showLow=false,horizonCutoff=Infinity;
+const visibleNode=n=>!hidden.has(n.layer)&&n.year<=horizonCutoff;
+const visibleLink=l=>visibleNode(l.source)&&visibleNode(l.target)&&(showLow||l.conf!=='low');
+function updateVisibility(){nodeSel.style('display',n=>visibleNode(n)?null:'none');linkSel.style('display',l=>visibleLink(l)?null:'none');edgeLbl.style('display',l=>visibleLink(l)?null:'none');clearTrace();setTimeout(fit,80);}
+function walk(start,dir){const seen=new Set([start]),edges=new Set(),q=[start],usable=LINKS.filter(l=>l.type!=='f'&&visibleLink(l));while(q.length){const cur=q.shift();usable.forEach(l=>{const s=l.source.id,t=l.target.id,next=dir==='down'&&s===cur?t:dir==='up'&&t===cur?s:null;if(next&&!seen.has(next)){seen.add(next);edges.add(`${s}->${t}`);q.push(next);}});}seen.delete(start);return{nodes:seen,edges};}
+const edgeKey=l=>`${l.source.id}->${l.target.id}`;
+function trace(d){if(!visibleNode(d))return;const down=walk(d.id,'down'),up=walk(d.id,'up');nodeSel.attr('opacity',n=>n.id===d.id||down.nodes.has(n.id)||up.nodes.has(n.id)?1:.11);nodeSel.select('.disc').attr('stroke',n=>n.id===d.id?STRONG:up.nodes.has(n.id)?UP:down.nodes.has(n.id)?DOWN:LAYERS[n.layer].color).attr('stroke-width',n=>n.id===d.id?3.6:(up.nodes.has(n.id)||down.nodes.has(n.id))?2.7:(n.root||n.sink)?3:1.8);linkSel.each(function(l){const key=edgeKey(l),inD=down.edges.has(key),inU=up.edges.has(key);d3.select(this).attr('opacity',inD||inU?1:.025).attr('stroke',inD?DOWN:inU?UP:l.type==='f'?FEEDBACK:EDGE).attr('stroke-width',inD||inU?(l.type==='s'?2.8:2):l.type==='s'?1.9:.95).attr('marker-end',inD?'url(#down)':inU?'url(#up)':null);});edgeLbl.attr('opacity',l=>down.edges.has(edgeKey(l))||up.edges.has(edgeKey(l))?1:0);showInfo(d);}
+function clearTrace(){nodeSel.attr('opacity',1);nodeSel.select('.disc').attr('stroke',n=>LAYERS[n.layer].color).attr('stroke-width',n=>n.root||n.sink?3:1.8);linkSel.attr('opacity',opacity).attr('stroke',d=>d.type==='f'?FEEDBACK:EDGE).attr('stroke-width',d=>d.type==='s'?1.9:.95).attr('marker-end',null);edgeLbl.attr('opacity',0);info.classList.remove('show');}
+function names(edges,key){return edges.map(l=>`${nodeById[l[key].id].name}`).join(', ');}
+function showInfo(d){
+  const needs=LINKS.filter(l=>l.type!=='f'&&l.target.id===d.id&&visibleLink(l)),unlocks=LINKS.filter(l=>l.type!=='f'&&l.source.id===d.id&&visibleLink(l));
+  document.getElementById('i-layer').textContent=LAYERS[d.layer].name;document.getElementById('i-layer').style.color=LAYERS[d.layer].color;document.getElementById('i-name').textContent=d.name;
+  document.getElementById('i-meta').innerHTML=`<span class="chip">${HORIZONS[d.year].label}</span><span class="chip ${d.evidence}">${d.evidence.toUpperCase()} confidence</span><span class="chip">${d.frag==='maintain'?'⟳ maintained':'✓ bounded'}</span>`;
+  document.getElementById('i-desc').textContent=d.desc;document.getElementById('i-maint').textContent=d.frag==='maintain'?'⟳ Decays without continued funding, delivery, trust or upkeep.':'';
+  document.getElementById('i-uncertainty').innerHTML=`${d.uncertainty}<div style="margin-top:5px;color:${DIM};font-size:10.5px">${HORIZONS[d.year].detail}</div>`;
+  document.getElementById('i-sources').innerHTML=d.sources.map(id=>{const s=SOURCES[id];return `<a href="${s.url}" target="_blank" rel="noopener"><b>${id}</b> · ${s.org} — ${s.title}</a>`;}).join('');
+  document.getElementById('i-deps').innerHTML=`<b>Needs ↑</b> ${needs.length?names(needs,'source'):'nothing — root'}<br><i>Unlocks ↓</i> ${unlocks.length?names(unlocks,'target'):'nothing — terminal branch'}`;
+  info.classList.add('show');
+}
+
+const legend=document.getElementById('legend'),legendTitle=legend.querySelector('.lg-title');
+ORDER.forEach(key=>{const row=document.createElement('div');row.className='lg-row';row.setAttribute('role','button');row.setAttribute('tabindex','0');row.setAttribute('aria-pressed','true');row.innerHTML=`<span class="lg-swatch" style="background:${LAYERS[key].color}"></span><span>${LAYERS[key].name}</span>`;row.onclick=()=>{hidden.has(key)?hidden.delete(key):hidden.add(key);row.classList.toggle('off',hidden.has(key));row.setAttribute('aria-pressed',String(!hidden.has(key)));updateVisibility();};row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click();}};legend.appendChild(row);});
+const edgeKeyEl=document.createElement('div');edgeKeyEl.id='edgekey';edgeKeyEl.className='legend-section';edgeKeyEl.innerHTML=`<div class="ek"><svg height="6"><line x1="0" y1="3" x2="24" y2="3" stroke="${EDGE}" stroke-width="2.4"/></svg>strong enabling</div><div class="ek"><svg height="6"><line x1="0" y1="3" x2="24" y2="3" stroke="${EDGE}" stroke-width="1"/></svg>partial enabling</div><div class="ek"><svg height="6"><line x1="0" y1="3" x2="24" y2="3" stroke="${FEEDBACK}" stroke-width="1.4" stroke-dasharray="3 4"/></svg>feedback loop</div><div class="confidence-row"><span class="confidence-line high"></span>high · established action</div><div class="confidence-row"><span class="confidence-line medium"></span>medium · implementation dependent</div><div class="confidence-row"><span class="confidence-line low"></span>low · experimental</div>`;legend.appendChild(edgeKeyEl);
+const horizon=document.createElement('div');horizon.className='legend-section';horizon.innerHTML=`<div class="lg-title">SCENARIO HORIZON</div><div id="horizonbuttons"><button data-year="2026">Now</button><button data-year="2036">2036</button><button data-year="2041">2041</button><button data-year="2046">2046</button></div><div id="horizonnote">Progressively reveals nodes available by the selected scenario horizon. Not a forecast guarantee.</div>`;legend.appendChild(horizon);
+document.querySelectorAll('#horizonbuttons button').forEach(btn=>btn.onclick=()=>{horizonCutoff=+btn.dataset.year;document.querySelectorAll('#horizonbuttons button').forEach(b=>b.classList.toggle('on',b===btn));updateVisibility();});
+const spec=document.createElement('button');spec.id='specbtn';spec.textContent='Show experimental paths';spec.onclick=()=>{showLow=!showLow;spec.classList.toggle('on',showLow);spec.textContent=showLow?'Hide experimental paths':'Show experimental paths';updateVisibility();};legend.appendChild(spec);
+legendTitle.onclick=()=>{if(window.innerWidth>760)return;const open=legend.classList.toggle('open');legendTitle.setAttribute('aria-expanded',String(open));};legendTitle.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();legendTitle.click();}};
+
+function drawAxis(top,bottom){axisG.selectAll('*').remove();[2026,2036,2041,2046].forEach(y=>{axisG.append('line').attr('class','yeargrid').attr('x1',xScale(y)).attr('x2',xScale(y)).attr('y1',top).attr('y2',bottom);axisG.append('text').attr('class','yearlbl').attr('x',xScale(y)).attr('y',bottom+23).text(y===2026?'NOW':y);});axisG.append('text').attr('class','axisnote').attr('x',xScale(2026)).attr('y',top-12).text('◄ ESTABLISHED ACTION');axisG.append('text').attr('class','axisnote').attr('x',xScale(2046)).attr('y',top-12).attr('text-anchor','end').text('SCENARIO HORIZONS — NOT FORECASTS ►');}
+function bounds(){const visible=NODES.filter(visibleNode);return{x0:d3.min(visible,d=>d.x-d.r-12)??0,y0:d3.min(visible,d=>d.y-d.r-25)??0,x1:d3.max(visible,d=>d.x+d.r+82)??W,y1:d3.max(visible,d=>d.y+d.r+38)??H};}
+function fit(){const b=bounds(),pad=42,bw=b.x1-b.x0+pad*2,bh=b.y1-b.y0+pad*2,mobile=W<760,leftReserve=mobile?0:300,rightReserve=mobile?0:30,usableW=W-leftReserve-rightReserve,base=Math.min(usableW/bw,H/bh),k=mobile?Math.max(.38,Math.min(.62,base*2.65)):Math.max(.16,Math.min(.95,base)),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,tx=mobile?20-b.x0*k:leftReserve+usableW/2-cx*k,ty=H/2-cy*k+(mobile?45:80);drawAxis(b.y0-5,b.y1+5);svg.transition().duration(450).call(zoom.transform,d3.zoomIdentity.translate(tx,ty).scale(k));}
+sim.on('end',fit);setTimeout(fit,450);setTimeout(fit,1400);
+
+document.getElementById('info-close').onclick=clearTrace;
+const guide=document.getElementById('guide'),guideBtn=document.getElementById('guidebtn');
+function openGuide(){guide.classList.add('show');guide.setAttribute('aria-hidden','false');guideBtn.setAttribute('aria-expanded','true');}
+function closeGuide(){guide.classList.remove('show');guide.setAttribute('aria-hidden','true');guideBtn.setAttribute('aria-expanded','false');}
+guideBtn.onclick=openGuide;document.getElementById('guideclose').onclick=closeGuide;document.getElementById('sourceslink').onclick=e=>{e.preventDefault();openGuide();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeGuide();clearTrace();}});
+document.getElementById('guide-sources').innerHTML=Object.entries(SOURCES).map(([id,s])=>`<p style="font-size:11px;margin:0 0 8px"><a href="${s.url}" target="_blank" rel="noopener"><b>${id}</b> · ${s.org} — ${s.title}</a></p>`).join('');
+</script>
+</body>
+</html>
